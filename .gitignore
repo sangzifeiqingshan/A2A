@@ -1,0 +1,29 @@
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+demo/.runtime.json
+demo/.mysql.env
+demo/logs/
+frontend/node_modules/
+frontend/dist/
+
+# Python 虚拟环境与缓存
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+**/.mypy_cache/
+.ruff_cache/
+**/.ruff_cache/
+
+# 工具与本地配置
+.codex/
+.workbuddy/
+*.log

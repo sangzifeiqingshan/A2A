@@ -1,0 +1,1 @@
+"""Model Gateway integration placeholder."""

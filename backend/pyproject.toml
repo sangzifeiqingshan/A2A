@@ -1,0 +1,62 @@
+[project]
+name = "enterprise-datainsight-backend"
+version = "0.1.0"
+description = "Enterprise DataInsight backend foundation"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.16,<2",
+    "a2a-sdk[http-server]==1.3.0",
+    "fastapi>=0.115,<1",
+    "mcp[cli]==2.3.0",
+    "PyMySQL>=1.1,<2",
+    "openai>=1.68,<2",
+    "pydantic>=2.11,<3",
+    "pydantic-settings>=2.8,<3",
+    "redis>=5,<7",
+    "sqlalchemy[asyncio]>=2.0,<3",
+    "uvicorn[standard]>=0.34,<1",
+    "asyncmy>=0.2,<1",
+    "argon2-cffi>=23.1,<26",
+    "PyJWT>=2.10,<3",
+    "sqlglot>=28,<30",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28,<1",
+    "mypy>=1.15,<2",
+    "pytest>=8.3,<10",
+    "pytest-asyncio>=0.26,<2",
+    "ruff>=0.11,<1",
+    "aiosqlite>=0.21,<1",
+]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datainsight"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not integration'"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: requires running MySQL and Redis services",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["datainsight"]
