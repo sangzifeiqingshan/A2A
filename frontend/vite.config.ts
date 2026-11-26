@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [vue()],
   server: {
-    port: 5173,
+    port: 5175,
     strictPort: true,
     proxy: {
       // Analysis may run up to the backend budget (260s); the proxy must not cut it short.

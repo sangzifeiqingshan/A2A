@@ -8,7 +8,7 @@ npm ci
 npm run dev
 ```
 
-打开 `http://127.0.0.1:5173`。Vite 将 `/api` 代理到 `http://127.0.0.1:18000`；后端与分析服务必须先启动。使用后端初始化的账号登录，不在前端硬编码账号密码。Token 仅保存在当前浏览器会话的 sessionStorage，退出或遇到 401 时移除。
+打开 `http://127.0.0.1:5175`。Vite 将 `/api` 代理到 `http://127.0.0.1:18000`；后端与分析服务必须先启动。使用后端初始化的账号登录，不在前端硬编码账号密码。Token 仅保存在当前浏览器会话的 sessionStorage，退出或遇到 401 时移除。
 
 ```powershell
 npm run typecheck

@@ -133,7 +133,7 @@ $checks = @(
     @{ Name = '产品 Agent'; Port = 8767 },
     @{ Name = '退款 Agent'; Port = 8768 },
     @{ Name = '平台 API'; Port = 18000 },
-    @{ Name = '前端工作台'; Port = 5173 }
+    @{ Name = '前端工作台'; Port = 5175 }
 )
 $allReady = $true
 foreach ($check in $checks) {
@@ -146,9 +146,9 @@ foreach ($check in $checks) {
 }
 if (-not $allReady) { Fail '有服务未就绪，请查看 demo\logs 下对应日志。' }
 
-if (-not $NoBrowser) { Start-Process 'http://127.0.0.1:5173' }
+if (-not $NoBrowser) { Start-Process 'http://127.0.0.1:5175' }
 Write-Host ''
-Write-Host '  演示已就绪： http://127.0.0.1:5173' -ForegroundColor Green
+Write-Host '  演示已就绪： http://127.0.0.1:5175' -ForegroundColor Green
 Write-Host '  登录账号保存在 demo\.runtime.json（脚本不显示密码）' -ForegroundColor DarkGray
 Write-Host '  示例问题：最近半年哪个产品值得加推？退款金额率是多少？' -ForegroundColor DarkGray
 Write-Host '  追问示例：那退款呢 / 把刚才那个表按渠道拆开' -ForegroundColor DarkGray

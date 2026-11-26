@@ -194,14 +194,56 @@ def service_specs() -> dict[str, tuple[int, list[str], Path, str | None]]:
         "a2a_product": (8767, [str(PYTHON), "-B", "-m", "datainsight.integrations.a2a"], ROOT / "backend", "product"),
         "a2a_refund": (8768, [str(PYTHON), "-B", "-m", "datainsight.integrations.a2a"], ROOT / "backend", "refund"),
         "api": (18000, [str(PYTHON), "-B", "-m", "uvicorn", "datainsight.main:app", "--host", "127.0.0.1", "--port", "18000"], ROOT / "backend", None),
-        "web": (5173, ["node", str(ROOT / "frontend" / "node_modules" / "vite" / "bin" / "vite.js"), "--host", "127.0.0.1", "--port", "5173", "--strictPort"], ROOT / "frontend", None),
+        "web": (5175, ["node", str(ROOT / "frontend" / "node_modules" / "vite" / "bin" / "vite.js"), "--host", "127.0.0.1", "--port", "5175", "--strictPort"], ROOT / "frontend", None),
     }
+
+
+def _pid_alive(pid: int) -> bool:
+    """判断记录的 PID 是否仍存活（Windows 用 GetExitCodeProcess，STILL_ACTIVE=259）。"""
+    if pid <= 0:
+        return False
+    if os.name != "nt":
+        try:
+            os.kill(pid, 0)
+            return True
+        except OSError:
+            return False
+    import ctypes
+
+    handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+    if not handle:
+        return False
+    code = ctypes.c_ulong()
+    ok = ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+    ctypes.windll.kernel32.CloseHandle(handle)
+    return bool(ok) and code.value == 259
+
+
+def _log_tail(name: str, lines: int = 10) -> str:
+    """取服务日志末尾若干行，过滤掉可能含连接串/凭据的行后再回显。"""
+    path = DEMO / "logs" / f"{name}.log"
+    if not path.exists():
+        return ""
+    try:
+        raw = path.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+    except OSError:
+        return ""
+    blocked = ("password", "secret", "token", "://", "@")
+    safe = [ln.strip() for ln in raw[-lines:] if ln.strip() and not any(w in ln.lower() for w in blocked)]
+    return "\n    ".join(safe[-6:])
 
 
 def start(state: dict) -> None:
     env = env_for(state)
     services = service_specs()
     (DEMO / "logs").mkdir(exist_ok=True)
+    # 上次运行留下的死 PID 会让后面误判成 "already running (adopted)"，
+    # 真问题被藏起来；这里先清掉。
+    for stale_name, stale_rec in list(state["processes"].items()):
+        if not _pid_alive(int(stale_rec.get("pid", 0))):
+            state["processes"].pop(stale_name, None)
+            print(f"{stale_name}: stale record cleared (pid {stale_rec.get('pid')} is gone)")
+    save(state)
     for name, (port, args, cwd, profile) in services.items():
         with socket.socket() as sock:
             if sock.connect_ex(("127.0.0.1", port)) == 0:
@@ -212,7 +254,10 @@ def start(state: dict) -> None:
                         save(state)
                     print(f"{name}: already running (adopted); left unchanged")
                     continue
-                raise RuntimeError(f"Port {port} is occupied; refusing to replace unknown service")
+                raise RuntimeError(
+                    f"Port {port} is occupied by a non-demo process; refusing to replace it. "
+                    f"Run: netstat -ano | findstr :{port}  then stop that PID"
+                )
         service_env = dict(env)
         if profile:
             service_env["AGENT_PROFILE"] = profile
@@ -231,14 +276,16 @@ def start(state: dict) -> None:
         save(state)
         for _ in range(120):
             if process.poll() is not None:
-                raise RuntimeError(f"{name} exited; inspect demo/logs/{name}.log locally")
+                tail = _log_tail(name)
+                detail = f"\n    {tail}" if tail else " (日志为空)"
+                raise RuntimeError(f"{name} exited on port {port}:{detail}\n  full log: demo/logs/{name}.log")
             with socket.socket() as sock:
                 if sock.connect_ex(("127.0.0.1", port)) == 0:
                     break
             time.sleep(.25)
         else:
             raise RuntimeError(f"{name} did not become ready")
-    print("Demo: http://127.0.0.1:5173 ; local login stored in demo/.runtime.json (not printed).")
+    print("Demo: http://127.0.0.1:5175 ; local login stored in demo/.runtime.json (not printed).")
 
 
 def verify_service(name: str, port: int, record: dict) -> list[int]:
@@ -271,6 +318,13 @@ def verify_service(name: str, port: int, record: dict) -> list[int]:
         # actually proves the listener belongs to this demo.
         if expected not in cmd:
             raise RuntimeError("Existing port does not match recorded demo process")
+        # 仅凭命令行包含模块名不够：别的解释器（例如系统里另一个 python）
+        # 跑同一个模块也会被误认领。这里要求必须是项目自己的 venv。
+        if name != "web" and str(PYTHON).lower() not in cmd.lower():
+            raise RuntimeError(
+                f"Port {port} is held by another interpreter, not the project venv; "
+                f"stop that process first: netstat -ano | findstr :{port}"
+            )
         pids.append(int(item["ProcessId"]))
     if not pids:
         raise RuntimeError("No verified demo listener found")
